@@ -24,8 +24,7 @@ GUIDE_FOLDER = Path(__file__).with_name("guides")
 # Release checksums are recorded when the guide is approved for publication.
 CHECKSUMS = {
     "reading-plan.txt": "708e948e1fbddaaf1cb4e58e84ca7bf802bb396e0d64bff6167a0bc097f218a6",
-    # Fix 3: include the approved weekly review in the release manifest.
-    # "weekly-review.txt": "35ea340886df0f35eb17cf5e9fabc1925cedb3188aa0113db8f85af605ceb3db",
+    "weekly-review.txt": "35ea340886df0f35eb17cf5e9fabc1925cedb3188aa0113db8f85af605ceb3db",
 }
 
 

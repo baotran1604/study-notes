@@ -3,6 +3,8 @@ from django.db import transaction
 from django.utils.crypto import constant_time_compare
 from django.contrib.auth.hashers import identify_hasher
 from django.shortcuts import get_object_or_404, redirect, render
+# FIX (A05): enable this import and the four @never_cache lines below.
+# from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from .forms import NoteForm, RegistrationForm
@@ -22,6 +24,9 @@ def register(request):
     return render(request, "notes/register.html", {"form": form})
 
 
+# A05: private pages have no cache policy.
+# FIX (A05):
+# @never_cache
 @login_required
 @require_http_methods(["GET", "POST"])
 def notebook(request):
@@ -47,6 +52,7 @@ def notebook(request):
     return render(request, "notes/notebook.html", {"form": form, "notes": notes, "q": query})
 
 
+# @never_cache
 @login_required
 def note(request, pk):
     entry = get_object_or_404(Note, pk=pk, owner=request.user)
@@ -59,12 +65,14 @@ def note(request, pk):
     return render(request, "notes/note.html", {"note": entry, "status": status})
 
 
+# @never_cache
 @login_required
 def account(request):
     hasher = identify_hasher(request.user.password)
     return render(request, "notes/account.html", {"algorithm": hasher.algorithm})
 
 
+# @never_cache
 @login_required
 def activity(request):
     events = SessionEvent.objects.filter(user=request.user).order_by("-created", "-pk")[:20]

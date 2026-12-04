@@ -1,10 +1,10 @@
 # Study Notes
 
-A small Django app for personal study notes. You can create an account, save notes and search by title. The app uses SQLite.
+A small Django application for creating and searching personal study notes. It uses Python 3.13, Django, and SQLite.
 
 ## Setup
 
-Install Python 3.13. Open the project folder.
+Install Python 3.13 and open the project folder.
 
 Windows (Command Prompt)
 
@@ -20,7 +20,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 ```
 
-Run these commands on all systems.
+Install dependencies, create local secret files, apply migrations, and start the server:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -29,40 +29,48 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Open [Study Notes](http://127.0.0.1:8000/) and register. For staff access, run `python manage.py createsuperuser`.
+Open `http://127.0.0.1:8000/` and register an account. For staff access, run `python manage.py createsuperuser`.
 
-Run tests with `python manage.py test`.
+## Security issues
 
-## Security issues (OWASP 2021)
+The corrections are commented out alongside the relevant code. Restart Django after applying a correction.
 
-The fixes are commented out in the linked files. Restart Django after each change.
+### 1. A06 – Vulnerable and Outdated Components
 
-### 1. [A06 – Vulnerable and Outdated Components](notes/reports.py)
+The staff inventory lists only Django and misses indirect dependencies. Uncommenting the correction lists all installed packages and versions.
 
-The staff page lists only Django. The fix also lists installed dependencies and their versions.
+[Source](notes/reports.py#L15) · [Correction](notes/reports.py#L16-L17) · [Before](screenshots/flaw-1-before-1.png) · [After](screenshots/flaw-1-after-1.png)
 
-[Before](screenshots/flaw-1-before-1.png) · [After fix](screenshots/flaw-1-after-1.png)
+### 2. A02 – Cryptographic Failures
 
-### 2. [A02 – Cryptographic Failures](config/settings.py)
+The note receipt key is regenerated on each startup, so receipts fail after a restart. Uncommenting the correction loads the dedicated persistent `.receipt-key` file instead.
 
-[Note receipts](notes/models.py) fail verification after a restart. The fix keeps the same signing key. Save a new note to check it.
+[Source](config/settings.py#L22) · [Correction](config/settings.py#L23-L24) · [Before](screenshots/flaw-2-before-1.png) · [After restart](screenshots/flaw-2-before-2.png) · [After](screenshots/flaw-2-after-1.png)
 
-[Before](screenshots/flaw-2-before-1.png) · [After restart](screenshots/flaw-2-before-2.png) · [After fix](screenshots/flaw-2-after-1.png)
+### 3. A05 – Security Misconfiguration
 
-### 3. [A08 – Software and Data Integrity Failures](notes/reports.py)
+Private pages lack a Cache-Control header. A browser may keep a local copy. Enable the commented import and all four `@never_cache` lines in [views.py](notes/views.py#L6).
 
-Weekly Review has no checksum, so the app cannot open it. The fix adds the missing checksum.
+Compare the same note in Chrome under Network → Headers → Response Headers. After the fix, Cache-Control includes `private` and `no-store`.
 
-[Before](screenshots/flaw-3-before-1.png) · [After fix](screenshots/flaw-3-after-1.png)
+The screenshots use a temporary local page to display the response headers and note from each test server.
 
-### 4. [A07 – Identification and Authentication Failures](notes/forms.py)
+[Source and fix](notes/views.py#L27-L30) · [Before](screenshots/flaw-3-before-1.png) · [After](screenshots/flaw-3-after-1.png)
 
-Registration rejects passwords longer than 48 characters. The fix raises the limit to 128.
+### 4. A07 – Identification and Authentication Failures
 
-[Before](screenshots/flaw-4-before-1.png) · [After fix](screenshots/flaw-4-after-1.png)
+Registration rejects passwords longer than 48 characters. Uncommenting the correction raises the limit to 128 characters to support passphrases.
 
-### 5. [A09 – Security Logging and Monitoring Failures](notes/signals.py)
+[Source](notes/forms.py#L16) · [Correction](notes/forms.py#L17-L18) · [Before](screenshots/flaw-4-before-1.png) · [After](screenshots/flaw-4-after-1.png)
 
-Activity shows sign-ins but misses sign-outs. The fix records both. Uncomment both lines under Fix 5 and remove the matching `pass`.
+### 5. A09 – Security Logging and Monitoring Failures
 
-[Before](screenshots/flaw-5-before-1.png) · [After fix](screenshots/flaw-5-after-1.png)
+Account activity records sign-ins but skips sign-outs. Uncommenting the correction records sign-out events in the user's history.
+
+[Source](notes/signals.py#L23-L27) · [Correction](notes/signals.py#L24-L26) · [Before](screenshots/flaw-5-before-1.png) · [After](screenshots/flaw-5-after-1.png)
+
+## Testing
+
+```sh
+python manage.py test
+```

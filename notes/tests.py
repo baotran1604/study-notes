@@ -1,9 +1,14 @@
+from pathlib import Path
+from unittest.mock import patch
+
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.hashers import check_password, identify_hasher
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import Note, SessionEvent
+from .reports import CHECKSUMS
 
 User = get_user_model()
 
@@ -61,15 +66,36 @@ class NotebookTests(TestCase):
         self.assertContains(response, "This password is too common")
         self.assertFalse(User.objects.filter(username="new_student").exists())
 
+    def test_passphrase_length_and_login_compatibility(self):
+        long_passphrase = "maple-river-notebook-" * 6 + "ab"
+        self.assertEqual(len(long_passphrase), 128)
+        User.objects.create_user(username="long_phrase_user", password=long_passphrase)
+        self.assertRedirects(self.client.post("/login/", {
+            "username": "long_phrase_user", "password": long_passphrase,
+        }), "/")
+
+        # Baseline Flaw 4 currently rejects passphrases longer than 48 characters on registration.
+        rejected = self.client.post("/register/", {
+            "username": "over_48_user",
+            "password1": "x" * 49,
+            "password2": "x" * 49,
+        })
+        self.assertContains(rejected, "48-character limit")
+
     def test_sign_in_monitoring(self):
+        self.assertRedirects(self.client.get("/activity/"), "/login/?next=/activity/")
         self.client.force_login(self.other)
         self.client.force_login(self.reader)
-        events = self.client.get("/activity/").context["events"]
+        events = list(self.client.get("/activity/").context["events"])
         self.assertEqual([e.user_id for e in events], [self.reader.pk])
+        self.assertIsNotNone(events[0].created)
         self.client.logout()
+        secret_attempt = "wrong-secret-token-value"
         with self.assertLogs("notes.security", level="WARNING") as captured:
-            self.client.post("/login/", {"username": "reader", "password": "test-input"})
+            self.client.post("/login/", {"username": "reader", "password": secret_attempt})
         self.assertEqual([record.getMessage() for record in captured.records], ["Sign-in rejected"])
+        self.assertNotIn(secret_attempt, "\n".join(captured.output))
+        self.assertNotIn("reader", "\n".join(captured.output))
 
     def test_staff_inventory(self):
         self.client.force_login(self.reader)
@@ -88,13 +114,19 @@ class NotebookTests(TestCase):
             self.assertContains(self.client.get(address), "Verification failed")
         self.assertContains(self.client.get(address), "matches its receipt")
 
-    def test_guide_integrity(self):
-        from unittest.mock import patch
-        from .reports import CHECKSUMS
+        persistent_key = (Path(settings.BASE_DIR) / ".receipt-key").read_text().strip()
+        self.assertNotEqual(persistent_key, settings.SECRET_KEY)
+        with self.settings(NOTE_RECEIPT_KEY=persistent_key):
+            saved = self.client.post("/", {"title": "Week two", "body": "Keep key."}, follow=True)
+            self.assertContains(saved, "matches its receipt")
+            self.assertContains(self.client.get(saved.redirect_chain[-1][0]), "matches its receipt")
 
+    def test_guide_integrity(self):
         self.client.force_login(self.reader)
-        self.assertContains(self.client.get("/guides/"), "Before you start a chapter")
+        response = self.client.get("/guides/")
+        self.assertContains(response, "Before you start a chapter")
+        self.assertContains(response, "Pick one note from this week")
         with patch.dict(CHECKSUMS, {"reading-plan.txt": "unexpected digest"}):
-            response = self.client.get("/guides/")
-            self.assertContains(response, "differs from the approved release")
-            self.assertNotContains(response, "Before you start a chapter")
+            tampered = self.client.get("/guides/")
+            self.assertContains(tampered, "differs from the approved release")
+            self.assertNotContains(tampered, "Before you start a chapter")
