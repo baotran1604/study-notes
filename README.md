@@ -53,24 +53,22 @@ Private pages lack a Cache-Control header. A browser may keep a local copy. Enab
 
 Compare the same note in Chrome under Network → Headers → Response Headers. After the fix, Cache-Control includes `private` and `no-store`.
 
-The screenshots use a temporary local page to display the response headers and note from each test server.
+The screenshots show response headers from local Django servers. A temporary page displays the results.
 
 [Source and fix](notes/views.py#L27-L30) · [Before](screenshots/flaw-3-before-1.png) · [After](screenshots/flaw-3-after-1.png)
 
+HTTP results: [Before](screenshots/flaw-3-before-2.png) · [After](screenshots/flaw-3-after-2.png)
+
 ### 4. A07 – Identification and Authentication Failures
 
-Registration rejects passwords longer than 48 characters. Uncommenting the correction raises the limit to 128 characters to support passphrases.
+Registration rejects passwords longer than 48 characters. Uncommenting the correction raises the limit to 128 characters to support passphrases. The HTTP screenshots show a summary of registration and sign-in requests using 128-character passwords.
 
 [Source](notes/forms.py#L16) · [Correction](notes/forms.py#L17-L18) · [Before](screenshots/flaw-4-before-1.png) · [After](screenshots/flaw-4-after-1.png)
+
+HTTP results: [Before](screenshots/flaw-4-before-2.png) · [After](screenshots/flaw-4-after-2.png)
 
 ### 5. A09 – Security Logging and Monitoring Failures
 
 Account activity records sign-ins but skips sign-outs. Uncommenting the correction records sign-out events in the user's history.
 
 [Source](notes/signals.py#L23-L27) · [Correction](notes/signals.py#L24-L26) · [Before](screenshots/flaw-5-before-1.png) · [After](screenshots/flaw-5-after-1.png)
-
-## Testing
-
-```sh
-python manage.py test
-```
