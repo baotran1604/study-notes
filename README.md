@@ -33,13 +33,13 @@ Open `http://127.0.0.1:8000/` and register an account. For staff access, run `py
 
 ## Security issues
 
-The corrections are commented out alongside the relevant code. Restart Django after applying a correction.
+Example 1 already enforces ownership. For examples 2–5, restart Django after applying a commented correction.
 
-### 1. A06 – Vulnerable and Outdated Components
+### 1. A01 – Broken Access Control (IDOR prevention)
 
-The staff inventory lists only Django and misses indirect dependencies. Uncommenting the correction lists all installed packages and versions.
+The [note view](notes/views.py) requires login and looks up each note by ID and owner. Anonymous visitors are redirected to login. Other accounts receive HTTP 404 and cannot see the note in their list. The owner can read it.
 
-[Source](notes/reports.py#L15) · [Correction](notes/reports.py#L16-L17) · [Before](screenshots/flaw-1-before-1.png) · [After](screenshots/flaw-1-after-1.png)
+Run `python manage.py test notes.tests.NotebookTests.test_private_notes` to verify these outcomes.
 
 ### 2. A02 – Cryptographic Failures
 

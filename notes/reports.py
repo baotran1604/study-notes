@@ -1,23 +1,8 @@
 from hashlib import sha256
-from importlib import metadata
 from pathlib import Path
 
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
-
-
-@login_required
-def inventory(request):
-    if not request.user.is_staff:
-        raise PermissionDenied
-
-    packages = [metadata.distribution("Django")]
-    # Fix 1: use the installed environment, including indirect dependencies.
-    # packages = list(metadata.distributions())
-
-    rows = sorted((p.metadata["Name"], p.version) for p in packages)
-    return render(request, "notes/inventory.html", {"rows": rows})
 
 
 GUIDE_FOLDER = Path(__file__).with_name("guides")
