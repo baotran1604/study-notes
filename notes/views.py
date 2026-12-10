@@ -1,6 +1,4 @@
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
-from django.utils.crypto import constant_time_compare
 from django.contrib.auth.hashers import identify_hasher
 from django.shortcuts import get_object_or_404, redirect, render
 # FIX (A05): enable this import and the four @never_cache lines below.
@@ -36,10 +34,7 @@ def notebook(request):
             # Fill in the owner before writing the note to the database.
             note = form.save(commit=False)
             note.owner = request.user
-            with transaction.atomic():
-                note.save()
-                note.receipt = note.make_receipt()
-                note.save(update_fields=["receipt"])
+            note.save()
             return redirect("note", pk=note.pk)
     else:
         form = NoteForm()
@@ -56,13 +51,7 @@ def notebook(request):
 @login_required
 def note(request, pk):
     entry = get_object_or_404(Note, pk=pk, owner=request.user)
-    if not entry.receipt:
-        status = "This note predates save receipts."
-    elif constant_time_compare(entry.make_receipt(), entry.receipt):
-        status = "Verified. The saved note matches its receipt."
-    else:
-        status = "Verification failed. The saved note could not be authenticated."
-    return render(request, "notes/note.html", {"note": entry, "status": status})
+    return render(request, "notes/note.html", {"note": entry})
 
 
 # @never_cache

@@ -11,17 +11,12 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
-import secrets
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
 SECRET_KEY = (BASE_DIR / '.local-key').read_text().strip()
-# Ephemeral receipt key resets on restart, breaking verification of earlier receipts.
-NOTE_RECEIPT_KEY = secrets.token_urlsafe(48)
-# Fix 2: load the dedicated persistent receipt key created by init_local.py.
-# NOTE_RECEIPT_KEY = (BASE_DIR / '.receipt-key').read_text().strip()
 
 DEBUG = False
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']

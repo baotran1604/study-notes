@@ -20,7 +20,7 @@ python3.13 -m venv .venv
 source .venv/bin/activate
 ```
 
-Install dependencies, create local secret files, apply migrations, and start the server:
+Install dependencies, create the local signing key, apply migrations, and start the server:
 
 ```sh
 python -m pip install -r requirements.txt
@@ -29,11 +29,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/` and register an account. For staff access, run `python manage.py createsuperuser`.
+Open `http://127.0.0.1:8000/` and register an account.
 
 ## Security issues
 
-Example 1 already enforces ownership. For examples 2–5, restart Django after applying a commented correction.
+Examples 1 and 2 already include the protections described below. For examples 3–5, restart Django after applying a commented correction.
 
 ### 1. A01 – Broken Access Control (IDOR prevention)
 
@@ -41,21 +41,23 @@ The [note view](notes/views.py) requires login and looks up each note by ID and 
 
 Run `python manage.py test notes.tests.NotebookTests.test_private_notes` to verify these outcomes.
 
-### 2. A02 – Cryptographic Failures
+### 2. A02 – Cryptographic Failures (Insecure Password Storage)
 
-The note receipt key is regenerated on each startup, so receipts fail after a restart. Uncommenting the correction loads the dedicated persistent `.receipt-key` file instead.
+Plaintext storage would expose passwords if someone obtained the database. The [registration form](notes/forms.py) inherits Django’s UserCreationForm, which hashes each password with a fresh salt before saving it. Two accounts using the same password therefore have different stored values. Django verifies the submitted password during sign-in.
 
-[Source](config/settings.py#L22) · [Correction](config/settings.py#L23-L24) · [Before](screenshots/flaw-2-before-1.png) · [After restart](screenshots/flaw-2-before-2.png) · [After](screenshots/flaw-2-after-1.png)
+Register, sign in and open **Account**. The page shows only the algorithm, `pbkdf2_sha256`. Sign out and sign in again. Avoid including passwords or stored hashes in screenshots.
+
+Run `python manage.py test notes.tests.NotebookTests.test_password_storage_and_sign_in` to check storage and sign-in.
 
 ### 3. A05 – Security Misconfiguration
 
-Private pages lack a Cache-Control header. A browser may keep a local copy. Enable the commented import and all four `@never_cache` lines in [views.py](notes/views.py#L6).
+Private pages lack a Cache-Control header. A browser may keep a local copy. Enable the commented import and all four `@never_cache` lines in [views.py](notes/views.py#L5).
 
 Compare the same note in Chrome under Network → Headers → Response Headers. After the fix, Cache-Control includes `private` and `no-store`.
 
 The screenshots show response headers from local Django servers. A temporary page displays the results.
 
-[Source and fix](notes/views.py#L27-L30) · [Before](screenshots/flaw-3-before-1.png) · [After](screenshots/flaw-3-after-1.png)
+[Source and fix](notes/views.py#L25-L28) · [Before](screenshots/flaw-3-before-1.png) · [After](screenshots/flaw-3-after-1.png)
 
 HTTP results: [Before](screenshots/flaw-3-before-2.png) · [After](screenshots/flaw-3-after-2.png)
 
