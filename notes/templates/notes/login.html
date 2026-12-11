@@ -1,6 +1,20 @@
-{% extends "notes/base.html" %}
+{% extends "notes/layout.html" %}
 {% block content %}
-<h1>Sign in</h1>
-<form class="card narrow" method="post">{% csrf_token %}{{ form.as_p }}<input type="hidden" name="next" value="{{ next }}"><button>Sign in</button></form>
-<p><a href="{% url 'register' %}">Create an account</a></p>
+<h2>Login</h2>
+{% if form.errors %}
+  <p style="color: red;">Wrong username or password</p>
+{% endif %}
+<form method="POST">
+  {% csrf_token %}
+  <p>
+    <label for="username">Username:</label><br>
+    <input type="text" name="username" id="username">
+  </p>
+  <p>
+    <label for="password">Password:</label><br>
+    <input type="password" name="password" id="password">
+  </p>
+  <input type="submit" value="Login">
+</form>
+<p>No account? <a href="/register/">Register</a></p>
 {% endblock %}

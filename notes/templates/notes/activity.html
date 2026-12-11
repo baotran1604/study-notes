@@ -1,14 +1,11 @@
-{% extends "notes/base.html" %}
+{% extends "notes/layout.html" %}
 {% block content %}
-<h1>Account activity</h1>
-<section class="card narrow">
-  <h2>Recent activity for {{ user.username }}</h2>
-  <ul class="entries">
-    {% for event in events %}
-      <li>{{ event.get_kind_display }} &middot; <time>{{ event.created|date:"Y-m-d H:i:s" }} UTC</time></li>
-    {% empty %}
-      <li>No activity recorded.</li>
-    {% endfor %}
-  </ul>
-</section>
+<h2>Login history</h2>
+<ul>
+  {% for event in events %}
+    <li>{{ event.created|date:"d.m.Y H:i:s" }} - {{ event.kind }}</li>
+  {% empty %}
+    <li>No events</li>
+  {% endfor %}
+</ul>
 {% endblock %}

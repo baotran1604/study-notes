@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Study notes</title>
+</head>
+<body style="font-family: sans-serif; margin: 30px;">
+  <h1>Study notes</h1>
+  {% if user.is_authenticated %}
+    <p>
+      Logged in as <b>{{ user.username }}</b> |
+      <a href="/">My notes</a> |
+      <a href="/activity/">Activity</a>
+    </p>
+    <form action="/logout/" method="POST">
+      {% csrf_token %}
+      <input type="submit" value="Logout">
+    </form>
+  {% endif %}
+  <hr>
+  {% block content %}{% endblock %}
+</body>
+</html>

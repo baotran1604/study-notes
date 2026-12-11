@@ -1,7 +1,5 @@
 __pycache__/
 *.pyc
 .venv/
-.local-key
-.receipt-key
 *.sqlite3*
 .DS_Store
