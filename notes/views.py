@@ -64,6 +64,8 @@ def registerView(request):
 @login_required
 def homePageView(request):
     error = None
+    title = ''
+    body = ''
     if request.method == 'POST':
         title = request.POST.get('title', '').strip()
         body = request.POST.get('body', '').strip()
@@ -74,6 +76,7 @@ def homePageView(request):
         else:
             Note.objects.create(owner=request.user, title=title, body=body)
             return redirect('/')
+        # the form was not valid, title and body are sent back to the form so nothing is lost
 
     query = request.GET.get('q', '')
     if query:
@@ -86,7 +89,7 @@ def homePageView(request):
     else:
         notes = Note.objects.filter(owner=request.user).values_list('id', 'title')
 
-    return render(request, 'notes/index.html', {'notes': notes, 'q': query, 'error': error})
+    return render(request, 'notes/index.html', {'notes': notes, 'q': query, 'error': error, 'title': title, 'body': body})
 
 
 @login_required

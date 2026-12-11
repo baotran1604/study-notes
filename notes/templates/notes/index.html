@@ -19,8 +19,8 @@
 {% endif %}
 <form method="POST">
   {% csrf_token %}
-  <p>Title:<br><input type="text" name="title" size="40" maxlength="100"></p>
-  <p>Note:<br><textarea name="body" rows="5" cols="50"></textarea></p>
+  <p>Title:<br><input type="text" name="title" size="40" maxlength="100" value="{{ title }}"></p>
+  <p>Note:<br><textarea name="body" rows="5" cols="50">{{ body }}</textarea></p>
   <input type="submit" value="Save">
 </form>
 {% endblock %}
