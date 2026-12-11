@@ -16,13 +16,20 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-SECRET_KEY = (BASE_DIR / '.local-key').read_text().strip()
+# Quick-start development settings - unsuitable for production
+# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-DEBUG = False
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
-LOGIN_URL = 'login'
-LOGIN_REDIRECT_URL = 'notebook'
-LOGOUT_REDIRECT_URL = 'login'
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = 'django-insecure-$42##$j*#es7)f1wv5wb5=49d81wj4n+7!snx7+1tm!p&!$#bk'
+
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = True
+
+ALLOWED_HOSTS = []
+
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/login/'
 
 
 # Application definition
@@ -75,6 +82,19 @@ DATABASES = {
         'NAME': BASE_DIR / 'db.sqlite3',
     }
 }
+
+
+# FLAW 2 (A02 Cryptographic Failures): passwords are hashed with plain sha256, no salt
+PASSWORD_HASHERS = [
+    'notes.hashers.SHA256Hasher',
+]
+# FIX: comment out PASSWORD_HASHERS above and uncomment the one below.
+# The old hasher is still in the list so users made before the fix can log in,
+# django changes their hash to pbkdf2 automatically when they log in.
+# PASSWORD_HASHERS = [
+#     'django.contrib.auth.hashers.PBKDF2PasswordHasher',
+#     'notes.hashers.SHA256Hasher',
+# ]
 
 
 # Password validation
